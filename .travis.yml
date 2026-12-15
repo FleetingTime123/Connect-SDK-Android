@@ -9,14 +9,10 @@ android:
     - extra-google-m2repository
     - extra-android-m2repository
 
-before_script:
-    - curl -L -ofling.zip https://s3-us-west-1.amazonaws.com/amazon-fling/AmazonFling-SDK.zip
-    - unzip fling.zip 'android-sdk/lib/*'
-    - mv -v android-sdk/lib/{AmazonFling,android/WhisperPlay}.jar modules/firetv/libs
-
 after_success:
     - bash <(curl -s https://codecov.io/bash)
 
+# Fire TV 的 JAR 随仓库检出，不再下载或覆盖本地文件。
 script:
     - gradle build
 

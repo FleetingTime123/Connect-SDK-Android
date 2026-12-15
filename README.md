@@ -15,54 +15,36 @@ For more information, visit our [website](http://www.connectsdk.com/).
 * [Platform documentation & FAQs](http://www.connectsdk.com/docs/android/)
 * [API documentation](http://www.connectsdk.com/apis/android/)
 
-## Dependencies
-This project has the following dependencies, some of which require manual setup. If you would like to use a version of the SDK which has no manual setup, consider using the [lite version](https://github.com/ConnectSDK/Connect-SDK-Android-Lite) of the SDK.
+## 克隆与构建
 
-This project has the following dependencies.
-* [Connect-SDK-Android-Core](https://github.com/ConnectSDK/Connect-SDK-Android-Core) submodule
-  - Requires [Java-WebSocket library](https://github.com/TooTallNate/Java-WebSocket)
-  - Requires [jmDNS library](https://github.com/openhab/jmdns)
-* [Connect-SDK-Android-Google-Cast](https://github.com/ConnectSDK/Connect-SDK-Android-Google-Cast) submodule
-  - Requires [GoogleCast.framework](https://developers.google.com/cast/docs/downloads)
-* [Connect-SDK-Android-FireTV](https://github.com/ConnectSDK/Connect-SDK-Android-FireTV) submodule
-  - Requires [AmazonFling.framework](https://developer.amazon.com/public/apis/experience/fling/docs/amazon-fling-sdk-download)
+`core/`、`modules/google_cast/` 和 `modules/firetv/` 都由同一个 Git 仓库管理。克隆一次即可拿到所有源码和随仓库提交的 Fire TV JAR；更新和推送都在仓库根目录操作，无需单独处理子模块。
 
-## Including Connect SDK in your app with Android Studio
-Edit your project's build.gradle to add this in the "dependencies" section
+```bash
+git clone https://github.com/FleetingTime123/Connect-SDK-Android.git
+cd Connect-SDK-Android
+```
+
+用 JDK 17 和 Android SDK 34 在 Android Studio 中打开仓库根目录，或在终端运行 `./gradlew :core:assembleRelease`（Windows 使用 `.\gradlew.bat :core:assembleRelease`）。三个目录的源码一起编译，产物为 `core/build/outputs/aar/core-release.aar`；Maven 依赖仍由 Gradle 解析。
+
+## 从源码接入 Android App
+
+若本仓库位于宿主工程的 `Connect-SDK-Android/` 目录，在宿主的 `settings.gradle` 中加入：
+
+```groovy
+// 只引入 core，Google Cast 和 Fire TV 会随 SDK 一起编译。
+include ':connectsdk'
+project(':connectsdk').projectDir = file('Connect-SDK-Android/core')
+```
+
+宿主工程需提供兼容的 Android Library 和 Kotlin Android Gradle 插件，并配置 `google()` 和 `mavenCentral()` 依赖仓库。在 App 模块的 `build.gradle` 中加入：
+
 ```groovy
 dependencies {
-    //...
-    compile 'com.connectsdk:connect-sdk-android:1.6.0'
+    implementation project(':connectsdk')
 }
 ```
-This prebuilt library doesn't have Amazon Fling SDK support, because it’s not available on maven. You need to set the project up from sources
-if you want to have Amazon Fling SDK support.
 
-## Including Connect SDK in your app with Android Studio from sources
-1. Open your terminal and execute these commands
-    ```
-    cd your_project_folder
-    git clone https://github.com/ConnectSDK/Connect-SDK-Android.git
-    cd Connect-SDK-Android
-    git submodule update --init
-    ```
-
-2. On the root of your project directory create/modify the settings.gradle file. It should contain something like the following:
-    ```groovy
-    include ':app', ':Connect-SDK-Android'
-    ```
-
-3. Edit your project's build.gradle to add this in the "dependencies" section:
-    ```groovy
-    dependencies {
-        //...
-        compile project(':Connect-SDK-Android')
-    }
-    ```
-
-4. Setup [FireTV submodule](https://github.com/ConnectSDK/Connect-SDK-Android-FireTV)
-5. Sync project with gradle files
-6. Add permissions to your manifest
+同步 Gradle 后，按下文配置 App 的权限和元数据。
 
 ### Permissions to include in manifest
 * Required for SSDP & Chromecast/Zeroconf discovery

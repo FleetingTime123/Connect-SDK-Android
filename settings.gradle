@@ -17,4 +17,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Connect-SDK-Android"
+// 只保留一个 Android 库模块，Google Cast 和 Fire TV 源码由 :core 一起编译。
 include ':core'

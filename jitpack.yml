@@ -1,8 +1,6 @@
 jdk:
 - openjdk17
 
-before_install:
-  - git submodule update --init --recursive
-
+# SDK 源码和 Fire TV 的 JAR 已随仓库检出，直接构建并发布 :core。
 install:
   - ./gradlew clean :core:publishToMavenLocal -x test -x lint
