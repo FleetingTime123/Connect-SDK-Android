@@ -1,0 +1,59 @@
+// 统一各库模块的 SDK、Java 版本和发布设置，源码使用 src/main 默认布局。
+android {
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 34
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    packagingOptions {
+        resources.excludes += '/META-INF/{AL2.0,LGPL2.1}'
+    }
+
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+        }
+    }
+}
+
+// 三个模块共用发布版本；扩展的 POM 会引用同版本的 core。
+def runningOnJitPack = System.getenv('JITPACK') == 'true'
+def repositoryGroup = runningOnJitPack ? System.getenv('GROUP') : null
+def repositoryName = runningOnJitPack ? System.getenv('ARTIFACT') : null
+def releaseVersion = runningOnJitPack ? System.getenv('VERSION') : null
+group = repositoryGroup && repositoryName ? "${repositoryGroup}.${repositoryName}" : 'com.github.FleetingTime123.Connect-SDK-Android'
+version = providers.gradleProperty('version').orElse(releaseVersion ?: '1.0.0-SNAPSHOT').get()
+
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+                pom {
+                    name = "Connect SDK Android - ${project.name}"
+                    description = 'Android library module for Connect SDK.'
+                    url = 'https://github.com/FleetingTime123/Connect-SDK-Android'
+                    licenses {
+                        license {
+                            name = 'The Apache License, Version 2.0'
+                            url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'Astro-bosss'
+                            name = 'Baris Salih Babacan'
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

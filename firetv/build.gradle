@@ -1,0 +1,16 @@
+plugins {
+    id 'com.android.library'
+    id 'maven-publish'
+}
+
+apply from: '../gradle/android-library.gradle'
+
+android {
+    namespace 'com.connectsdk.firetv'
+}
+
+dependencies {
+    // Amazon Fling 的两个本地 JAR 只打包进 Fire TV 的 AAR。
+    api project(':core')
+    implementation files('libs/AmazonFling.jar', 'libs/WhisperPlay.jar')
+}

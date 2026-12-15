@@ -1,6 +1,6 @@
 jdk:
 - openjdk17
 
-# SDK 源码和 Fire TV 的 JAR 已随仓库检出，直接构建并发布 :core。
+# 一次发布三个 Android 库模块，各自生成 AAR 和依赖元数据。
 install:
-  - ./gradlew clean :core:publishToMavenLocal -x test -x lint
+  - ./gradlew clean publishToMavenLocal -x test -x lint

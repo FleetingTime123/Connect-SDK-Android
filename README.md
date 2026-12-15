@@ -1,7 +1,5 @@
 # Connect SDK Android
 
-[![Build Status](https://travis-ci.org/ConnectSDK/Connect-SDK-Android.svg)](https://travis-ci.org/ConnectSDK/Connect-SDK-Android)
-[![Code Coverage](https://img.shields.io/codecov/c/github/ConnectSDK/Connect-SDK-Android/dev.svg)](https://codecov.io/github/ConnectSDK/Connect-SDK-Android)
 [![Maven Central](http://img.shields.io/maven-central/v/com.connectsdk/connect-sdk-android.svg)](http://search.maven.org/#artifactdetails|com.connectsdk|connect-sdk-android|1.6.0|aar)
 [![Apache License, 2.0](https://img.shields.io/github/license/ConnectSDK/Connect-SDK-Android.svg)](https://github.com/ConnectSDK/Connect-SDK-Android/blob/master/LICENSE)
 [![Twitter](https://img.shields.io/badge/twitter-@ConnectSDK-blue.svg)](https://twitter.com/connectsdk)
@@ -15,36 +13,64 @@ For more information, visit our [website](http://www.connectsdk.com/).
 * [Platform documentation & FAQs](http://www.connectsdk.com/docs/android/)
 * [API documentation](http://www.connectsdk.com/apis/android/)
 
-## 克隆与构建
+## 模块结构与构建
 
-`core/`、`modules/google_cast/` 和 `modules/firetv/` 都由同一个 Git 仓库管理。克隆一次即可拿到所有源码和随仓库提交的 Fire TV JAR；更新和推送都在仓库根目录操作，无需单独处理子模块。
+三个目录都是独立的 Android Library 模块，使用 `src/main/` 的标准布局，各自产出一个 AAR。代码和本地 JAR 都在同一个 Git 仓库里，克隆、拉取和推送都只需在根目录操作一次。
+
+| 模块 | 职责 | 依赖与本地 JAR |
+| --- | --- | --- |
+| `:core` | 设备发现、通用控制接口、DLNA、AirPlay、LG webOS 等 | `core/libs/lgcast-android-lib.jar`；不依赖另外两个模块 |
+| `:google_cast` | Chromecast / Google Cast 发现与控制 | 依赖 `:core`；Google Cast SDK 由 Gradle 解析 |
+| `:firetv` | Amazon Fire TV 发现与控制 | 依赖 `:core`；`firetv/libs/` 内的两个 Amazon JAR 随 AAR 打包 |
 
 ```bash
 git clone https://github.com/FleetingTime123/Connect-SDK-Android.git
 cd Connect-SDK-Android
 ```
 
-用 JDK 17 和 Android SDK 34 在 Android Studio 中打开仓库根目录，或在终端运行 `./gradlew :core:assembleRelease`（Windows 使用 `.\gradlew.bat :core:assembleRelease`）。三个目录的源码一起编译，产物为 `core/build/outputs/aar/core-release.aar`；Maven 依赖仍由 Gradle 解析。
+用 JDK 17 和 Android SDK 34 在 Android Studio 中打开仓库根目录。运行 `./gradlew assembleRelease`（Windows：`.\gradlew.bat assembleRelease`）可构建全部三个模块；只构建某个模块时，使用对应的任务，例如 `:firetv:assembleRelease`。AAR 位于各模块的 `build/outputs/aar/`。
 
 ## 从源码接入 Android App
 
-若本仓库位于宿主工程的 `Connect-SDK-Android/` 目录，在宿主的 `settings.gradle` 中加入：
+若本仓库位于宿主工程的 `Connect-SDK-Android/` 目录，在宿主的 `settings.gradle` 中加入要使用的模块：
 
 ```groovy
-// 只引入 core，Google Cast 和 Fire TV 会随 SDK 一起编译。
-include ':connectsdk'
-project(':connectsdk').projectDir = file('Connect-SDK-Android/core')
+// core 是基础库，可按需省略 Google Cast 或 Fire TV。
+include ':core', ':google_cast', ':firetv'
+project(':core').projectDir = file('Connect-SDK-Android/core')
+project(':google_cast').projectDir = file('Connect-SDK-Android/google_cast')
+project(':firetv').projectDir = file('Connect-SDK-Android/firetv')
 ```
 
-宿主工程需提供兼容的 Android Library 和 Kotlin Android Gradle 插件，并配置 `google()` 和 `mavenCentral()` 依赖仓库。在 App 模块的 `build.gradle` 中加入：
+宿主工程需提供兼容的 Android Library Gradle 插件，并配置 `google()` 和 `mavenCentral()`。在 App 模块的 `build.gradle` 中按需加入：
 
 ```groovy
 dependencies {
-    implementation project(':connectsdk')
+    implementation project(':core')
+    implementation project(':google_cast')
+    implementation project(':firetv')
 }
 ```
 
-同步 Gradle 后，按下文配置 App 的权限和元数据。
+两个扩展都会传递依赖 `:core`。如果 App 已经依赖旧版的完整 Connect SDK AAR，切换到这些模块时应移除旧依赖，避免类重复。同步 Gradle 后，按下文配置 App 的权限和元数据，并在开始发现前注册所需的扩展：
+
+```java
+import com.connectsdk.discovery.DiscoveryManager;
+import com.connectsdk.discovery.provider.CastDiscoveryProvider;
+import com.connectsdk.discovery.provider.FireTVDiscoveryProvider;
+import com.connectsdk.service.CastService;
+import com.connectsdk.service.FireTVService;
+
+// 在 App 初始化发现时，只注册已接入的扩展。
+DiscoveryManager.init(context);
+DiscoveryManager manager = DiscoveryManager.getInstance();
+manager.registerDeviceService(CastService.class, CastDiscoveryProvider.class);
+manager.registerDeviceService(FireTVService.class, FireTVDiscoveryProvider.class);
+```
+
+## 从 JitPack 接入
+
+拆分后的版本打 Tag 并推送后，在宿主工程的依赖仓库中加入 JitPack。想一次引入全部模块，使用 `com.github.FleetingTime123:Connect-SDK-Android:TAG`；想按需引入，使用 `com.github.FleetingTime123.Connect-SDK-Android:core:TAG`、`:google_cast:TAG` 或 `:firetv:TAG`。将 `TAG` 替换为实际发布的版本标签。
 
 ### Permissions to include in manifest
 * Required for SSDP & Chromecast/Zeroconf discovery
@@ -86,16 +112,7 @@ Add the following line to your proguard configuration file (otherwise `Discovery
 ```
 
 ### Tests
-Connect SDK has unit tests for some parts of the code, and we are continuing to increase the test coverage.
-These tests are based on third party libraries such as Robolectric, Mockito and PowerMock. You can easily run these tests with Gradle:
-```
-gradle test
-```
-Also the project has a target for generating test coverage report with Jacoco. Use this command for generating it.
-```
-gradle jacocoTestReport
-```
-The test coverage report will be in this folder `Connect-SDK-Android/build/reports/jacoco/jacocoTestReport/html`.
+旧版测试仍保留在各模块的 `test/src/`，尚未接入当前 Gradle 测试任务。
 
 ## Limitations/Caveats
 
